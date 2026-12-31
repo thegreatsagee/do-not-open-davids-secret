@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Welcome to 2027</title>
+<meta name="claude:search" content="A playful New Year 2027 greeting. A cheeky Do Not Open prank: chase a runaway button until you catch it, then a festive welcome message appears with confetti and tap-to-launch fireworks.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:radial-gradient(circle at 50% 0,#5b2a9d,#220b4a 70%);color:#fff7e8;font-family:Fredoka,system-ui,sans-serif;text-align:center;overflow:hidden}
+main{height:100%;overflow-y:auto;display:flex;flex-direction:column;align-items:center;padding:28px 20px;position:relative;z-index:1}
+h1{font-size:clamp(1.8rem,7vw,3.2rem);line-height:1.2;max-width:16ch}
+#say{min-height:3.2em;margin-top:14px;font-size:1.25rem;color:#ffd23f}
+#arena{flex:1;width:100%;max-width:640px;position:relative}
+#btn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:700 1.6rem Fredoka,system-ui,sans-serif;background:#ffd23f;color:#220b4a;border:0;border-radius:99px;padding:18px 44px;box-shadow:0 8px 0 #c0482f;cursor:pointer;touch-action:manipulation;transition:left .25s cubic-bezier(.3,1.6,.5,1),top .25s cubic-bezier(.3,1.6,.5,1)}
+#btn{animation:tapme 1s ease-in-out infinite}
+@keyframes tapme{50%{scale:1.12}}
+#btn:focus-visible,#again:focus-visible{outline:3px solid #fff;outline-offset:4px}
+#win{margin:auto;padding:12px 0;display:flex;flex-direction:column;align-items:center;gap:20px;animation:pop .7s cubic-bezier(.3,1.6,.5,1)}
+#win[hidden],#game[hidden]{display:none}
+#game{display:contents}
+.year{font-size:clamp(2.8rem,14vw,6rem);padding-bottom:12px;font-weight:700;line-height:1;color:#ffd23f;text-shadow:0 8px 0 #ff5d73,0 16px 0 #2ed3b7}
+#win p{font-size:1.3rem;max-width:30ch;line-height:1.5}
+#win .msg{font-size:1.15rem}
+#win>*{animation:rise .6s both}
+#win>:nth-child(2){animation-delay:.3s}
+#win>:nth-child(3){animation-delay:.9s}
+#win>:nth-child(4){animation-delay:1.6s}
+#win>:nth-child(5){animation-delay:2.3s}
+#win>:nth-child(n+6){animation-delay:2.9s}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+#again{font:600 1rem Fredoka,system-ui,sans-serif;background:none;color:#fff7e8;border:2px solid #fff7e8;border-radius:99px;padding:10px 22px;cursor:pointer}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <div id="game">
+    <h1 id="top">🤫 Top secret. Do not open.</h1>
+    <p id="say" aria-live="polite">You’re going to try anyway, aren’t you? 👀</p>
+    <div id="arena"><button id="btn">Open 🎁</button></div>
+  </div>
+  <section id="win" hidden aria-live="polite">
+    <div class="year">Happy<br>New Year!</div>
+    <h1>I’m so glad you made it. Welcome to 2027 🎉</h1>
+    <p class="msg">Whatever last year threw at you, you’re still here, and that’s worth celebrating.</p>
+    <p class="msg">May this year bring you good health, open doors, sweet surprises and the kind of laughter that leaves you breathless.</p>
+    <p><b>Have a blissful year ahead. Have fun! 🥂</b></p>
+    <p>Cheering for you, always, <b style="display:block;font-size:2.4rem;color:#ffd23f">David ✨</b></p>
+    <p style="font-size:1rem">Tap anywhere for fireworks 🎆</p>
+    <button id="again">Play again</button>
+  </section>
+</main>
+<canvas id="fx"></canvas>
+<script>
+const $=id=>document.getElementById(id);
+const btn=$('btn'),arena=$('arena'),say=$('say'),cv=$('fx'),cx=cv.getContext('2d');
+const lines=['Duh 😛 I told you not to open!','Catch me if you can! Tap me 😜','Catch me if you can! Tap again 🐢','Catch me if you can! Come on, tap! 👋','Catch me if you can! Don’t give up 🙈'];
+const faces=['😛 Nope','🏃 Bye!','🙃 Here!','👻 Boo!','🤪 Hehe'];
+let ac;
+function beep(f){try{ac=ac||new AudioContext();ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(f,ac.currentTime);o.frequency.exponentialRampToValueAtTime(f*2,ac.currentTime+.12);g.gain.setValueAtTime(.12,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.2);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.2)}catch(e){}}
+let nudge,n=0,last=0,caught=false,bits=[],raf,timer;
+function dodge(){
+  if(Date.now()-last<350)return;
+  last=Date.now();
+  const w=arena.clientWidth-btn.offsetWidth,h=arena.clientHeight-btn.offsetHeight-10;
+  const ox=btn.offsetLeft,oy=btn.offsetTop;
+  let x,y,i=0;
+  do{x=Math.random()*w+btn.offsetWidth/2;y=Math.random()*h+btn.offsetHeight/2}
+  while(Math.hypot(x-ox,y-oy)<130&&++i<40);
+  btn.style.left=x+'px';btn.style.top=y+'px';
+  btn.textContent=faces[n];
+  btn.style.rotate=(Math.random()*30-15)+'deg';
+  beep(300+n*80);
+  if(navigator.vibrate&&navigator.userActivation?.hasBeenActive)navigator.vibrate(40);
+  $('top').style.visibility='hidden';
+  say.textContent=lines[n++];
+  clearTimeout(nudge);nudge=setTimeout(()=>say.textContent='Psst… don’t leave! Tap me 👇',3000);
+}
+btn.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&n<5)dodge()});
+btn.addEventListener('click',()=>{
+  if(caught)return;
+  if(n<5){dodge();return}
+  if(Date.now()-last<350)return;
+  caught=true;clearTimeout(nudge);
+  say.textContent='Damn, I messed up, you caught me! 🙊';
+  btn.style.rotate='0deg';beep(700);
+  btn.textContent='😳';
+  timer=setTimeout(()=>{$('game').hidden=true;$('win').hidden=false;party()},2000);
+});
+function boom(){try{
+  ac=ac||new AudioContext();ac.resume();
+  const t=ac.currentTime,len=ac.sampleRate,buf=ac.createBuffer(1,len,len),d=buf.getChannelData(0);
+  for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+  const noise=(at,dur,vol,type,freq)=>{const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=buf;f.type=type;f.frequency.value=freq;g.gain.setValueAtTime(vol,at);g.gain.exponentialRampToValueAtTime(.001,at+dur);s.connect(f);f.connect(g);g.connect(ac.destination);s.start(at,Math.random()*.4,dur)};
+  noise(t,.6,.7,'lowpass',450);
+  noise(t,.12,.3,'highpass',1500);
+  for(let i=0;i<30;i++)noise(t+.15+Math.random()*.8,.03,.05+Math.random()*.15,'highpass',3000);
+}catch(e){}}
+function party(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  cv.width=innerWidth;cv.height=innerHeight;
+  const c=['#ffd23f','#ff5d73','#2ed3b7','#fff7e8','#8ab4ff'];
+  bits=[];
+  cancelAnimationFrame(raf);draw();
+}
+$('win').parentElement.addEventListener('pointerdown',e=>{
+  if($('win').hidden||e.target.id==='again'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  boom();
+  for(let i=0;i<40;i++){const t=i/40*6.283,s=2+Math.random()*4;bits.push({x:e.clientX,y:e.clientY,vx:Math.cos(t)*s,vy:Math.sin(t)*s,life:60,a:t,c:['#ffd23f','#ff5d73','#2ed3b7'][i%3]})}
+});
+function draw(){
+  cx.clearRect(0,0,cv.width,cv.height);
+  bits=bits.filter(b=>b.life===undefined||b.life-->0);
+  for(const b of bits){
+    if(b.vx!==undefined){b.x+=b.vx;b.y+=b.vy;b.vy+=.07;cx.fillStyle=b.c;cx.fillRect(b.x,b.y,6,6);continue}
+    b.y+=b.v;b.a+=.08;b.x+=Math.sin(b.a);
+    if(b.y>cv.height)b.y=-10;
+    cx.fillStyle=b.c;cx.fillRect(b.x,b.y,8,12*Math.abs(Math.cos(b.a)));
+  }
+  raf=requestAnimationFrame(draw);
+}
+$('again').onclick=()=>{
+  $('win').innerHTML='<div style="font-size:5rem">🙅</div><h1>Ah ah! Play again? Not on my watch.</h1><p>One secret per person. Now get out of here and go enjoy your 2027! 👋</p><p><b>— David 😜</b></p>';
+  return;
+  clearTimeout(timer);clearTimeout(nudge);cancelAnimationFrame(raf);cx.clearRect(0,0,cv.width,cv.height);
+  n=0;caught=false;$('top').style.visibility='';btn.textContent='Open 🎁';btn.style.rotate='0deg';btn.style.left=btn.style.top='50%';
+  say.textContent='You’re going to try anyway, aren’t you? 👀';
+  $('win').hidden=true;$('game').hidden=false;
+};
+</script>
+</body>
+</html>
